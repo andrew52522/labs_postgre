@@ -46,7 +46,46 @@ GROUP BY
 Найдите наиболее оптимальное время для бронирования
 относительно средней цены на рейс и учитывая класс бронирования.
 #### Разъяснения
+Задача состоит из двух частей:
+1) Анализ популярности: Найти, когда люди чаще всего нажимают кнопку "бронировать".
+2) Анализ оптимальности: Найти, в какое время до вылета были куплены самые дешевые билеты в разрезе по классам.
+
+Этот запрос отвечает на вопрос: "Когда люди чаще всего нажимают кнопку 'бронировать'?"
+`EXTRACT(ISODOW FROM book_date)` Эта функция вытаскивает номер дня недели
+а эта номер часа `EXTRACT(HOUR FROM book_date)`
+`GROUP BY day_of_week, hour_of_day` Группировка
 
 ```
-code
+SELECT
+    EXTRACT(ISODOW FROM book_date) AS day_of_week,
+    EXTRACT(HOUR FROM book_date) AS hour_of_day,
+    COUNT(*) AS total_bookings
+FROM
+    bookings.bookings
+GROUP BY
+    day_of_week, hour_of_day
+ORDER BY
+    total_bookings DESC; 
+```
+
+Этот запрос отвечает на вопрос: "Когда были куплены самые дешевые билеты для каждого класса?"
+Код сначала "склеивает" три таблицы, чтобы связать время бронирования с ценой билета
+`FROM bookings.bookings AS B ... JOIN ... JOIN ...`
+`TF..` Это псевдоним (или "alias") для таблицы
+```
+SELECT
+    TF.fare_conditions AS class,
+    EXTRACT(ISODOW FROM B.book_date) AS day_of_week,
+    EXTRACT(HOUR FROM B.book_date) AS hour_of_day,
+    ROUND(AVG(TF.amount), 2) AS average_price
+FROM
+    bookings.bookings AS B
+JOIN
+    bookings.tickets AS T ON B.book_ref = T.book_ref
+JOIN
+    bookings.ticket_flights AS TF ON T.ticket_no = TF.ticket_no
+GROUP BY
+    class, day_of_week, hour_of_day
+ORDER BY
+    class, average_price ASC;
 ```
